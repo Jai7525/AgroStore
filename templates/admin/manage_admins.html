@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Admins - AgroStore Admin{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div class="page-header__main">
+            <h1 class="page-title">Admins</h1>
+            <p class="page-subtitle">Create warehouse admins and review role assignments.</p>
+        </div>
+        <div class="page-actions">
+            <a href="{{ url_for('admin_panel') }}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Admin Dashboard
+            </a>
+        </div>
+    </div>
+
+    <div class="split-layout">
+        <section class="card">
+            <div class="page-header">
+                <div>
+                    <h2 class="card-title">Create Admin</h2>
+                    <p class="card-subtitle">Leave warehouse empty to create a super admin.</p>
+                </div>
+            </div>
+            <form method="POST" class="card-body side-stack">
+                <div class="form-field">
+                    <label class="premium-label">Full Name</label>
+                    <input type="text" name="name" class="premium-input" placeholder="Admin name" required>
+                </div>
+                <div class="form-field">
+                    <label class="premium-label">Mobile Number</label>
+                    <input type="tel" name="phone" class="premium-input" placeholder="9876543210" required>
+                </div>
+                <div class="form-field">
+                    <label class="premium-label">Initial Password</label>
+                    <input type="password" name="password" class="premium-input" placeholder="Minimum 6 characters" required>
+                </div>
+                <div class="form-field">
+                    <label class="premium-label">Assigned Warehouse</label>
+                    <select name="warehouse_id" class="premium-input">
+                        <option value="">All warehouses (Super Admin)</option>
+                        {% for w in warehouses %}
+                        <option value="{{ w.id }}">{{ w.name }} - {{ w.location }}</option>
+                        {% endfor %}
+                    </select>
+                    <p class="card-subtitle">Warehouse admins can only access their assigned warehouse data.</p>
+                </div>
+
+                <button type="submit" class="btn btn-primary is-full justify-center">
+                    <i class="bi bi-person-plus"></i> Create Admin
+                </button>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="page-header">
+                <div>
+                    <h2 class="card-title">Admin List</h2>
+                    <p class="card-subtitle">Current super admins and warehouse admins.</p>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Admin</th>
+                            <th>Role</th>
+                            <th>Warehouse</th>
+                            <th>Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in admins %}
+                        <tr>
+                            <td>
+                                <strong>{{ a.name }}</strong>
+                                <div class="card-subtitle">{{ a.phone }}</div>
+                            </td>
+                            <td>
+                                <span class="badge {% if a.role == 'super_admin' %}status-warning{% else %}status-success{% endif %}">
+                                    {{ a.role.replace('_', ' ') }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if a.warehouse_id and a.assigned_warehouse %}
+                                <strong>{{ a.assigned_warehouse.name }}</strong>
+                                <div class="card-subtitle">{{ a.assigned_warehouse.location }}</div>
+                                {% else %}
+                                <span class="card-subtitle">All warehouses</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ a.created_at.strftime('%d %b %Y') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="empty-state">No admins found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

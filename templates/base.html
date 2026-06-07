@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}AgroStore{% endblock %} - Smart Agricultural Storage</title>
+  <meta name="description"
+    content="AgroStore - AI and IoT-enabled smart agricultural storage and decision support for farmers." />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+</head>
+
+<body>
+  <nav class="agro-navbar">
+    <a href="{{ url_for('index') }}" class="brand">
+      <span class="brand-mark"><i class="bi bi-box-seam"></i></span>
+      <span>AgroStore</span>
+    </a>
+
+    <div class="nav-links">
+      {% if user %}
+      {% if user.role == 'farmer' %}
+      <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-grid"></i> Dashboard
+      </a>
+      <a href="{{ url_for('warehouses') }}" class="nav-link {% if request.endpoint in ['warehouses', 'book'] %}active{% endif %}">
+        <i class="bi bi-building"></i> Warehouses
+      </a>
+
+      <div class="nav-dropdown">
+        <a href="#" class="dropdown-trigger {% if request.endpoint in ['ai_price', 'market_compare', 'spoilage_calc', 'iot_monitor'] %}active{% endif %}">
+          <i class="bi bi-tools"></i> Tools <i class="bi bi-chevron-down nav-caret"></i>
+        </a>
+        <div class="dropdown-content">
+          <a href="{{ url_for('ai_price') }}">
+            <i class="bi bi-graph-up-arrow"></i> Price Forecast
+          </a>
+          <a href="{{ url_for('market_compare') }}">
+            <i class="bi bi-clock-history"></i> Market Compare
+          </a>
+          <a href="{{ url_for('spoilage_calc') }}">
+            <i class="bi bi-shield-exclamation"></i> Spoilage Risk
+          </a>
+          <a href="{{ url_for('iot_monitor') }}">
+            <i class="bi bi-thermometer-half"></i> IoT Monitoring
+          </a>
+        </div>
+      </div>
+
+      <a href="{{ url_for('my_bookings') }}" class="nav-link {% if request.endpoint in ['my_bookings', 'booking_receipt'] %}active{% endif %}">
+        <i class="bi bi-journal-text"></i> Bookings
+      </a>
+      <a href="{{ url_for('alerts') }}" class="nav-icon-link {% if request.endpoint == 'alerts' %}active{% endif %}" title="Alerts">
+        <i class="bi bi-bell"></i><span>Alerts</span>
+      </a>
+      <a href="{{ url_for('profile') }}" class="nav-icon-link {% if request.endpoint == 'profile' %}active{% endif %}" title="Profile">
+        <i class="bi bi-person-circle"></i><span>Profile</span>
+      </a>
+      {% endif %}
+
+      {% if user.role in ['admin', 'super_admin', 'warehouse_admin'] %}
+      <a href="{{ url_for('admin_panel') }}" class="nav-link nav-admin {% if request.endpoint in ['admin_panel', 'manage_admins', 'add_warehouse'] %}active{% endif %}">
+        <i class="bi bi-speedometer2"></i>
+        {% if user.role == 'warehouse_admin' %}Warehouse Admin{% else %}Admin{% endif %}
+      </a>
+      {% endif %}
+
+      <span class="nav-role">{{ user.role|replace('_', ' ')|title }}</span>
+      <a href="{{ url_for('logout') }}" class="nav-link nav-danger">
+        <i class="bi bi-box-arrow-right"></i> Logout
+      </a>
+
+      {% else %}
+      <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">Home</a>
+      <a href="{{ url_for('login') }}" class="nav-link {% if request.endpoint == 'login' %}active{% endif %}">Login</a>
+      <a href="{{ url_for('register') }}" class="btn btn-primary">
+        Get Started
+      </a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <div class="flash-container" id="flashContainer">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for cat, msg in messages %}
+    <div class="flash-msg flash-{{ cat }}">
+      {% if cat == 'success' %}<i class="bi bi-check-circle-fill"></i>
+      {% elif cat == 'danger' %}<i class="bi bi-exclamation-circle-fill"></i>
+      {% elif cat == 'warning' %}<i class="bi bi-exclamation-triangle-fill"></i>
+      {% else %}<i class="bi bi-info-circle-fill"></i>{% endif %}
+      {{ msg }}
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+  </div>
+
+  {% block content %}{% endblock %}
+
+  <footer class="agro-footer">
+    <p>AgroStore &copy; 2025 - Smart agricultural storage platform</p>
+  </footer>
+
+  <script>
+    // Auto-dismiss flash messages
+    setTimeout(() => {
+      document.querySelectorAll('.flash-msg').forEach(el => {
+        el.style.transition = 'opacity 0.5s';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 500);
+      });
+    }, 4000);
+
+    // Dropdown toggle for mobile/reliability
+    const dropdownTrigger = document.querySelector('.dropdown-trigger');
+    const dropdownContent = document.querySelector('.dropdown-content');
+    
+    if (dropdownTrigger) {
+      dropdownTrigger.addEventListener('click', (e) => {
+        if (window.innerWidth < 1024) {
+          e.preventDefault();
+          dropdownContent.classList.toggle('show');
+        }
+      });
+    }
+
+    // Close on outside click
+    window.addEventListener('click', (e) => {
+      if (!e.target.closest('.nav-dropdown')) {
+        dropdownContent?.classList.remove('show');
+      }
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+
+</html>

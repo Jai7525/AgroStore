@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Explore Warehouses - AgroStore{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div class="page-header__main">
+            <h1 class="page-title">Warehouses</h1>
+            <p class="page-subtitle">Find available cold storage capacity and reserve space for your crop.</p>
+        </div>
+    </div>
+
+    <form method="GET" class="toolbar">
+        <div class="form-field field-inline">
+            <label class="premium-label" for="warehouseSearch">Search</label>
+            <input id="warehouseSearch" type="text" name="q" value="{{ q }}" class="premium-input" placeholder="City or warehouse name">
+        </div>
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-search"></i> Search
+        </button>
+    </form>
+
+    {% if warehouses %}
+    <div class="card-grid">
+        {% for w in warehouses %}
+        {% set pct = w.utilization %}
+        <article class="card card-body">
+            <div class="page-header">
+                <div>
+                    <h2 class="card-title">{{ w.name }}</h2>
+                    <p class="card-subtitle"><i class="bi bi-geo-alt"></i> {{ w.location }}</p>
+                </div>
+                <div class="text-right">
+                    <div class="metric-value metric-value--sm">₹{{ w.price_per_kg }}</div>
+                    <div class="metric-label">kg / day</div>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="mini-stat">
+                    <i class="bi bi-thermometer-half"></i>
+                    <div>
+                        <div class="mini-stat__label">Temperature</div>
+                        <div class="mini-stat__value">{{ "%.1f"|format(w.temperature) }}°C</div>
+                    </div>
+                </div>
+                <div class="mini-stat">
+                    <i class="bi bi-droplet"></i>
+                    <div>
+                        <div class="mini-stat__label">Humidity</div>
+                        <div class="mini-stat__value">{{ "%.1f"|format(w.humidity) }}%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="capacity-block">
+                <div class="button-row button-row--stack">
+                    <span class="metric-label">Capacity used</span>
+                    <span class="metric-label">{{ w.available_kg|int }} kg free</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-bar" style="width:{{ pct }}%;"></div>
+                </div>
+            </div>
+
+            {% if w.available_kg > 0 %}
+            <a href="{{ url_for('book', wid=w.id) }}" class="btn btn-primary is-full justify-center">
+                <i class="bi bi-calendar-check"></i> Book Space
+            </a>
+            {% else %}
+            <button class="btn btn-primary is-full justify-center" disabled>
+                Fully Utilized
+            </button>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state">
+        <i class="bi bi-building"></i>
+        <h2 class="card-title">No warehouses found</h2>
+        <p>Try a different location or clear your search.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

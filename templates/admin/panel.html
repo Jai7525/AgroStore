@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - AgroStore{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div class="page-header__main">
+            <h1 class="page-title">Admin Dashboard</h1>
+            <p class="page-subtitle">Manage {{ warehouses|length }} warehouses, {{ bookings|length }} bookings, and {{ total_users }} registered farmers.</p>
+        </div>
+        <div class="page-actions">
+            {% if user.role in ['super_admin', 'admin'] %}
+            <a href="{{ url_for('manage_admins') }}" class="btn btn-primary">
+                <i class="bi bi-people"></i> Admins
+            </a>
+            <a href="{{ url_for('add_warehouse') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Add Warehouse
+            </a>
+            {% endif %}
+            <button onclick="broadcastStatus()" class="btn btn-primary">
+                <i class="bi bi-broadcast"></i> Send SMS Alert
+            </button>
+            <a href="{{ url_for('export_bookings') }}" class="btn btn-primary">
+                <i class="bi bi-download"></i> CSV
+            </a>
+        </div>
+    </div>
+
+    <div class="metric-grid">
+        <div class="metric-card">
+            <span class="metric-icon"><i class="bi bi-building"></i></span>
+            <div>
+                <div class="metric-label">Warehouses</div>
+                <div class="metric-value">{{ warehouses|length }}</div>
+            </div>
+        </div>
+        <div class="metric-card">
+            <span class="metric-icon"><i class="bi bi-journal-check"></i></span>
+            <div>
+                <div class="metric-label">Bookings</div>
+                <div class="metric-value">{{ bookings|length }}</div>
+            </div>
+        </div>
+        <div class="metric-card">
+            <span class="metric-icon"><i class="bi bi-people"></i></span>
+            <div>
+                <div class="metric-label">Farmers</div>
+                <div class="metric-value">{{ total_users }}</div>
+            </div>
+        </div>
+        <div class="metric-card">
+            <span class="metric-icon"><i class="bi bi-shield-check"></i></span>
+            <div>
+                <div class="metric-label">Role</div>
+                <div class="metric-value metric-value--role">{{ user.role|replace('_', ' ')|title }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-grid">
+        <section class="card">
+            <div class="page-header">
+                <div>
+                    <h2 class="card-title">Revenue Trend</h2>
+                    <p class="card-subtitle">30-day booking revenue snapshot.</p>
+                </div>
+            </div>
+            <div class="card-body chart-box">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </section>
+        <section class="card">
+            <div class="page-header">
+                <div>
+                    <h2 class="card-title">Crop Mix</h2>
+                    <p class="card-subtitle">Booking distribution by crop.</p>
+                </div>
+            </div>
+            <div class="card-body chart-box">
+                <canvas id="cropChart"></canvas>
+            </div>
+        </section>
+    </div>
+
+    <div class="side-stack mt-section">
+        <section class="card">
+            <div class="page-header">
+                <div>
+                    <h2 class="card-title">Warehouses</h2>
+                    <p class="card-subtitle">Warehouse admins only see their assigned warehouse.</p>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Warehouse</th>
+                            <th>Status</th>
+                            <th>Available</th>
+                            <th>Temp / Humidity</th>
+                            <th class="table-action">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for w in warehouses %}
+                        <tr>
+                            <td>
+                                <strong>{{ w.name }}</strong>
+                                <div class="card-subtitle"><i class="bi bi-geo-alt"></i> {{ w.location }}</div>
+                            </td>
+                            <td>
+                                <span class="badge {% if w.available_kg < 5000 %}status-warning{% else %}status-success{% endif %}">
+                                    {% if w.available_kg < 5000 %}Low capacity{% else %}Healthy{% endif %}
+                                </span>
+                            </td>
+                            <td>{{ "{:,.0f}".format(w.available_kg) }} kg</td>
+                            <td>{{ "%.2f"|format(w.temperature) }}°C / {{ "%.2f"|format(w.humidity) }}%</td>
+                            <td class="table-action">
+                                <button onclick="openUpdate({{ w.id }}, {{ w.available_kg }}, {{ w.temperature }}, {{ w.humidity }})" class="btn btn-primary">
+                                    <i class="bi bi-sliders"></i> Tune
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="content-grid">
+            <section class="card">
+                <div class="page-header">
+                    <div>
+                        <h2 class="card-title">Market Rate Controls</h2>
+                        <p class="card-subtitle">Controls for regional commodity rate assumptions.</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="form-grid">
+                        {% set tn_crops = [('Rice', 45), ('Turmeric', 110), ('Tea', 250), ('Banana', 35), ('Cotton', 85), ('Coconut', 40)] %}
+                        {% for crop, price in tn_crops %}
+                        <div class="form-field">
+                            <label class="premium-label">{{ crop }}</label>
+                            <input type="number" value="{{ price }}" step="0.5" class="premium-input">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="page-actions actions-end">
+                        <button class="btn btn-primary" onclick="alert('Pricing logic updated.')">Sync Rates</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="page-header">
+                    <div>
+                        <h2 class="card-title">SMS Alert</h2>
+                        <p class="card-subtitle">Sends farmer alerts and saves SMS logs.</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="form-field">
+                        <label class="premium-label">Message</label>
+                        <textarea id="customAlertMsg" class="premium-input" rows="5" placeholder="Enter regional announcement or climate alert"></textarea>
+                    </div>
+                    <div class="page-actions actions-end">
+                        <button onclick="sendCustomAlert()" class="btn btn-primary">
+                            <i class="bi bi-send"></i> Send SMS Alert
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <section class="card">
+            <div class="page-header">
+                <div>
+                    <h2 class="card-title">Bookings</h2>
+                    <p class="card-subtitle">Current booking ledger.</p>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Farmer</th>
+                            <th>Storage</th>
+                            <th>Cost</th>
+                            <th class="table-action">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in bookings %}
+                        <tr>
+                            <td>#{{ b.id }}</td>
+                            <td>
+                                <strong>{{ b.farmer.name }}</strong>
+                                <div class="card-subtitle">{{ b.warehouse.name }}</div>
+                            </td>
+                            <td>
+                                <strong>{{ b.crop_name }}</strong>
+                                <div class="card-subtitle">{{ "{:,.0f}".format(b.quantity_kg) }} kg / {{ b.days }} days</div>
+                            </td>
+                            <td>₹{{ "{:,.2f}".format(b.total_cost) }}</td>
+                            <td class="table-action">
+                                <span class="badge {% if b.status == 'confirmed' %}status-success{% else %}status-danger{% endif %}">{{ b.status }}</span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No bookings yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+
+<div id="updateModal" class="modal-backdrop-card">
+    <div class="card modal-card">
+        <div class="page-header">
+            <div>
+                <h2 class="card-title">Update Warehouse</h2>
+                <p class="card-subtitle">Adjust capacity and sensor readings.</p>
+            </div>
+        </div>
+        <form method="POST" id="updateForm" class="card-body side-stack">
+            <div class="form-field">
+                <label class="premium-label">Available capacity (kg)</label>
+                <input type="number" name="available_kg" id="u_avail" class="premium-input" required min="0">
+            </div>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="premium-label">Temperature (°C)</label>
+                    <input type="number" name="temperature" id="u_temp" class="premium-input" step="0.1" required>
+                </div>
+                <div class="form-field">
+                    <label class="premium-label">Humidity (%)</label>
+                    <input type="number" name="humidity" id="u_hum" class="premium-input" step="0.1" required>
+                </div>
+            </div>
+            <div class="button-row">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <button type="button" class="btn btn-primary" onclick="closeModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    function openUpdate(id, avail, temp, hum) {
+        document.getElementById('updateForm').action = '/admin/warehouse/update/' + id;
+        document.getElementById('u_avail').value = avail;
+        document.getElementById('u_temp').value = temp;
+        document.getElementById('u_hum').value = hum;
+        document.getElementById('updateModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('updateModal').style.display = 'none';
+    }
+
+    async function broadcastStatus() {
+        if (!confirm("Send SMS alert with warehouse status updates to active farmers?")) return;
+        try {
+            const res = await fetch('/admin/broadcast/status', { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                alert(`SMS alert sent to ${data.sent_to} participants.`);
+            } else {
+                alert(`${data.message || 'SMS alert completed with errors.'} Sent: ${data.sent_to || 0}, Failed: ${data.failed || 0}`);
+            }
+        } catch (e) {
+            console.error(e);
+            alert('SMS alert failed. Please try again.');
+        }
+    }
+
+    async function sendCustomAlert() {
+        const msg = document.getElementById('customAlertMsg').value.trim();
+        if (!msg) return alert("Please enter an alert message.");
+        if (!confirm("Send this SMS alert to active storage participants?")) return;
+
+        try {
+            const res = await fetch('/admin/broadcast/status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: msg })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(`SMS alert sent to ${data.sent_to} farmers.`);
+                document.getElementById('customAlertMsg').value = '';
+            } else {
+                alert(`${data.message || 'SMS alert completed with errors.'} Sent: ${data.sent_to || 0}, Failed: ${data.failed || 0}`);
+            }
+        } catch (e) {
+            console.error(e);
+            alert('SMS alert failed. Please try again.');
+        }
+    }
+
+    async function initAnalytics() {
+        try {
+            const res = await fetch('/api/admin_analytics');
+            const data = await res.json();
+            const primary = '#166534';
+            const accent = '#0f766e';
+            const warning = '#d97706';
+
+            const revCtx = document.getElementById('revenueChart').getContext('2d');
+            new Chart(revCtx, {
+                type: 'line',
+                data: {
+                    labels: data.revenue_labels,
+                    datasets: [{
+                        label: 'Revenue',
+                        data: data.revenue_data,
+                        borderColor: primary,
+                        backgroundColor: 'rgba(22, 101, 52, 0.08)',
+                        fill: true,
+                        tension: 0.35,
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: '#e2e8f0' }, ticks: { color: '#64748b', callback: v => '₹' + v } },
+                        x: { grid: { display: false }, ticks: { color: '#64748b' } }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('cropChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: data.crop_labels,
+                    datasets: [{
+                        data: data.crop_data,
+                        backgroundColor: [primary, accent, warning, '#15803d', '#2563eb', '#475569'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#475569', padding: 18, font: { weight: '600', size: 11 } }
+                        }
+                    }
+                }
+            });
+        } catch (e) {
+            console.error("Failed to load admin analytics:", e);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', initAnalytics);
+</script>
+{% endblock %}

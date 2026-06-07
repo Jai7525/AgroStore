@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Login - AgroStore{% endblock %}
+{% block content %}
+<main class="auth-page">
+    <section class="auth-card">
+        <div class="page-header">
+            <h1 class="page-title">Login</h1>
+            <p class="page-subtitle">Sign in to manage bookings, forecasts, and warehouse alerts.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="form-field">
+                <label class="premium-label" for="phone">Mobile Number</label>
+                <input type="tel" id="phone" name="phone" class="premium-input" placeholder="9876543210" required>
+            </div>
+            <div class="form-field">
+                <label class="premium-label" for="password">Password</label>
+                <input type="password" id="password" name="password" class="premium-input" placeholder="Password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary is-full justify-center mt-section">
+                Sign In <i class="bi bi-arrow-right"></i>
+            </button>
+        </form>
+
+        <div class="demo-box">
+            <strong>Sample account:</strong> +919000000001 / farmer123
+        </div>
+
+        <p class="auth-footer">
+            New to AgroStore? <a href="{{ url_for('register') }}">Create an account</a>
+        </p>
+    </section>
+</main>
+{% endblock %}

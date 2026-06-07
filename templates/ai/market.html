@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Market Analysis — AgroStore{% endblock %}
+{% block content %}
+<div class="page-wrapper" style="max-width:1400px; margin: 0 auto; padding: 3rem 2rem;">
+
+    <div style="margin-bottom:4rem;">
+        <h1 style="font-size:2.8rem; color:var(--primary);">Market Analytics</h1>
+        <p style="color:var(--text-muted); font-size:1.1rem; margin-top:0.5rem;">Cross-mandi price comparison and seasonal trend forecasting.</p>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 400px; gap:2.5rem; margin-bottom:3rem;">
+        <!-- Chart Section -->
+        <div class="bento-item" style="padding:2rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+                <h3 style="font-size:1.2rem; color:var(--primary);">Price Distribution (₹/kg)</h3>
+                <div id="recommendation-badge" class="glass-card" style="padding:0.4rem 1rem; font-size:0.75rem; font-weight:700; color:var(--primary); border:1px solid var(--primary); border-radius:30px; display:none;">
+                    Smart Insight Available
+                </div>
+            </div>
+            <div style="height:450px; position:relative;">
+                <canvas id="marketBarChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Insight Section -->
+        <div id="recommendation-box" class="bento-item" style="padding:2.5rem; background:var(--primary); color:white; display:none; flex-direction:column; justify-content:center; text-align:center;">
+            <div style="text-transform:uppercase; font-size:0.7rem; letter-spacing:0.15em; opacity:0.8; margin-bottom:1.5rem;">Strategic Opportunity</div>
+            <div id="recommendation-text" style="font-family:'Fraunces', serif; font-size:2rem; font-style:italic; line-height:1.2;"></div>
+            <div style="margin-top:2rem; font-size:0.8rem; opacity:0.7;">Calculated using current spot prices across 5 major mandis.</div>
+        </div>
+    </div>
+
+    <div id="market-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:1.5rem;">
+        <!-- JS populated cards -->
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    async function loadMarketData() {
+        const res = await fetch('/api/market_data');
+        const data = await res.json();
+
+        // Recommendation
+        const recBox = document.getElementById('recommendation-box');
+        const recText = document.getElementById('recommendation-text');
+        const recBadge = document.getElementById('recommendation-badge');
+        
+        recBox.style.display = 'flex';
+        recBadge.style.display = 'block';
+        recText.innerHTML = `Prices for <strong>${data.recommendation.crop}</strong> are highly favorable. Consider immediate storage to hedge against trend volatility.`;
+
+        // Chart
+        const labels = data.market.map(m => m.crop);
+        const currentPrices = data.market.map(m => m.current);
+        
+        const ctx = document.getElementById('marketBarChart').getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 400, 0);
+        gradient.addColorStop(0, '#2d6a4f');
+        gradient.addColorStop(1, '#74c69d');
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Current Price (₹/kg)',
+                    data: currentPrices,
+                    backgroundColor: gradient,
+                    borderRadius: 12,
+                    borderSkipped: false,
+                    barThickness: 40
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { 
+                        grid: { color: 'rgba(0,0,0,0.03)' }, 
+                        ticks: { color: '#9ca3af', font: { size: 11 } } 
+                    },
+                    y: { 
+                        grid: { display: false }, 
+                        ticks: { color: '#1f2937', font: { weight: '600', size: 12 } } 
+                    }
+                }
+            }
+        });
+
+        // Grid
+        const grid = document.getElementById('market-grid');
+        data.market.forEach(item => {
+            const isAbove = item.status === 'Above';
+            const card = document.createElement('div');
+            card.className = 'bento-item';
+            card.style.padding = '1.5rem';
+            card.style.textAlign = 'center';
+            card.innerHTML = `
+                <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); margin-bottom:0.5rem;">${item.crop}</div>
+                <div style="font-size:2rem; font-weight:800; color:var(--primary);">₹${item.current}</div>
+                <div style="display:inline-flex; align-items:center; gap:0.4rem; padding:0.3rem 0.8rem; border-radius:20px; background:${isAbove ? 'rgba(74, 124, 68, 0.1)' : 'rgba(230, 57, 70, 0.1)'}; color:${isAbove ? '#4a7c44' : '#e63946'}; font-size:0.75rem; font-weight:700; margin-top:0.8rem;">
+                    <i class="bi bi-graph-${isAbove ? 'up' : 'down'}"></i> 
+                    ${item.status} Average
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', loadMarketData);
+</script>
+{% endblock %}

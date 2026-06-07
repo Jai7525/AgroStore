@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div class="page-header__main">
+            <h1 class="page-title">Farmer Dashboard</h1>
+            <p class="page-subtitle">Welcome back, {{ user.name }}. Track bookings, storage conditions, and alerts from one workspace.</p>
+        </div>
+        <div class="page-actions">
+            <a href="{{ url_for('warehouses') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> New Booking
+            </a>
+        </div>
+    </div>
+
+    <div class="metric-grid">
+        <div class="metric-card">
+            <span class="metric-icon"><i class="bi bi-journal-check"></i></span>
+            <div>
+                <div class="metric-label">Total bookings</div>
+                <div class="metric-value">{{ bookings|length }}</div>
+            </div>
+        </div>
+        <div class="metric-card">
+            <span class="metric-icon"><i class="bi bi-box-seam"></i></span>
+            <div>
+                <div class="metric-label">Kg stored</div>
+                <div class="metric-value">{{ total_kg|int }}</div>
+            </div>
+        </div>
+        <div class="metric-card">
+            <span class="metric-icon"><i class="bi bi-currency-rupee"></i></span>
+            <div>
+                <div class="metric-label">Spend</div>
+                <div class="metric-value">₹{{ total_cost|int }}</div>
+            </div>
+        </div>
+        <div class="metric-card">
+            <span class="metric-icon"><i class="bi bi-check2-circle"></i></span>
+            <div>
+                <div class="metric-label">Active</div>
+                <div class="metric-value">{{ bookings|selectattr('status','equalto','confirmed')|list|length }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-grid">
+        <div class="side-stack">
+            <section class="card">
+                <div class="page-header">
+                    <div>
+                        <h2 class="card-title">Storage Conditions</h2>
+                        <p class="card-subtitle">Network average for booked and available facilities.</p>
+                    </div>
+                    {% set risk_label = 'Low' if max_risk < 0.3 else 'Moderate' if max_risk < 0.7 else 'High' %}
+                    <span class="badge {% if max_risk < 0.3 %}status-success{% elif max_risk < 0.7 %}status-warning{% else %}status-danger{% endif %}">{{ risk_label }} risk</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-grid">
+                        <div class="mini-stat">
+                            <i class="bi bi-thermometer-half"></i>
+                            <div>
+                                <div class="mini-stat__label">Average temperature</div>
+                                <div class="mini-stat__value">{{ "%.1f"|format(avg_temp) }}°C</div>
+                            </div>
+                        </div>
+                        <div class="mini-stat">
+                            <i class="bi bi-droplet"></i>
+                            <div>
+                                <div class="mini-stat__label">Average humidity</div>
+                                <div class="mini-stat__value">{{ "%.0f"|format(avg_hum) }}%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="page-header">
+                    <div>
+                        <h2 class="card-title">Recent Bookings</h2>
+                        <p class="card-subtitle">Latest storage activity.</p>
+                    </div>
+                    <a href="{{ url_for('my_bookings') }}">View all</a>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Warehouse</th>
+                                <th>Crop</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in bookings[:5] %}
+                            <tr>
+                                <td>{{ b.warehouse.name }}</td>
+                                <td>{{ b.crop_name }}</td>
+                                <td>{{ b.quantity_kg|int }} kg</td>
+                                <td><span class="badge {% if b.status == 'confirmed' %}status-success{% else %}status-danger{% endif %}">{{ b.status }}</span></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="empty-state">No bookings yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <aside class="side-stack">
+            <section class="card">
+                <div class="page-header">
+                    <h2 class="card-title">Tools</h2>
+                </div>
+                <div class="card-body action-grid">
+                    <a href="{{ url_for('ai_price') }}" class="mini-stat">
+                        <i class="bi bi-graph-up-arrow"></i>
+                        <div>
+                            <div class="mini-stat__value">Price Forecast</div>
+                            <div class="mini-stat__label">AI model</div>
+                        </div>
+                    </a>
+                    <a href="{{ url_for('market_compare') }}" class="mini-stat">
+                        <i class="bi bi-clock-history"></i>
+                        <div>
+                            <div class="mini-stat__value">Market Compare</div>
+                            <div class="mini-stat__label">Rates</div>
+                        </div>
+                    </a>
+                    <a href="{{ url_for('spoilage_calc') }}" class="mini-stat">
+                        <i class="bi bi-shield-exclamation"></i>
+                        <div>
+                            <div class="mini-stat__value">Spoilage Risk</div>
+                            <div class="mini-stat__label">Calculator</div>
+                        </div>
+                    </a>
+                    <a href="{{ url_for('iot_monitor') }}" class="mini-stat">
+                        <i class="bi bi-thermometer-half"></i>
+                        <div>
+                            <div class="mini-stat__value">IoT Monitor</div>
+                            <div class="mini-stat__label">Sensors</div>
+                        </div>
+                    </a>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="page-header">
+                    <div>
+                        <h2 class="card-title">Recent Alerts</h2>
+                        <p class="card-subtitle">Last messages from storage monitoring.</p>
+                    </div>
+                    <a href="{{ url_for('alerts') }}">All</a>
+                </div>
+                <div class="card-body side-stack">
+                    {% for a in alerts[:4] %}
+                    <div class="mini-stat">
+                        <i class="bi bi-bell"></i>
+                        <div>
+                            <div class="mini-stat__label">{{ a.alert_type }}</div>
+                            <div class="mini-stat__value">{{ a.message|truncate(62) }}</div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="empty-state">All clear.</div>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

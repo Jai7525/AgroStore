@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Receipt #AS-{{ booking.id }} - AgroStore{% endblock %}
+
+{% block content %}
+<div class="receipt-page">
+    <div class="no-print mb-md">
+        <a href="{{ url_for('my_bookings') }}" class="back-link">
+            <i class="bi bi-arrow-left"></i> Back to bookings
+        </a>
+    </div>
+
+    <section class="receipt-card" id="printableReceipt">
+        <div class="receipt-header">
+            <div>
+                <div class="brand">
+                    <span class="brand-mark"><i class="bi bi-box-seam"></i></span>
+                    <span>AgroStore</span>
+                </div>
+                <p class="card-subtitle mt-sm">Official storage receipt</p>
+            </div>
+            <div class="text-right">
+                <div class="metric-label">Receipt number</div>
+                <div class="metric-value metric-value--sm">#AS-{{ booking.id }}</div>
+            </div>
+        </div>
+
+        <div class="receipt-row">
+            <div>
+                <div class="metric-label">Farmer</div>
+                <h2 class="card-title mt-sm">{{ booking.farmer.name }}</h2>
+                <p class="card-subtitle">{{ booking.farmer.phone }}</p>
+            </div>
+            <div class="text-right">
+                <div class="metric-label">Warehouse</div>
+                <h2 class="card-title mt-sm">{{ booking.warehouse.name }}</h2>
+                <p class="card-subtitle">{{ booking.warehouse.location }}</p>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th>Quantity</th>
+                        <th>Days</th>
+                        <th>Rate</th>
+                        <th class="table-action">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <strong>{{ booking.crop_name }} storage</strong>
+                            <div class="card-subtitle">Climate controlled warehouse booking</div>
+                        </td>
+                        <td>{{ booking.quantity_kg|int }} kg</td>
+                        <td>{{ booking.days }}</td>
+                        <td>₹{{ booking.warehouse.price_per_kg }}/kg/day</td>
+                        <td class="table-action"><strong>₹{{ "{:,.2f}".format(booking.total_cost) }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="receipt-total">
+            <div>
+                <div class="metric-label">Status</div>
+                <span class="badge {% if booking.status == 'confirmed' %}status-success{% else %}status-danger{% endif %}">{{ booking.status }}</span>
+            </div>
+            <div class="text-right">
+                <div class="metric-label">Grand total</div>
+                <div class="metric-value">₹{{ "{:,.2f}".format(booking.total_cost) }}</div>
+            </div>
+        </div>
+
+        <div class="receipt-footer">
+            <div>
+                <strong>Generated</strong>
+                <p>{{ booking.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</p>
+            </div>
+            <div class="text-right">
+                <strong>Digital receipt</strong>
+                <p>Computer generated document.</p>
+            </div>
+        </div>
+    </section>
+
+    <div class="receipt-actions no-print">
+        <button onclick="window.print()" class="btn btn-primary">
+            <i class="bi bi-printer"></i> Print
+        </button>
+        <a href="{{ url_for('my_bookings') }}" class="btn btn-secondary">Back to Bookings</a>
+    </div>
+</div>
+
+<style>
+    @media print {
+        body { background: #ffffff !important; }
+        nav, footer, .no-print { display: none !important; }
+        .receipt-page { max-width: 100% !important; padding: 0 !important; }
+        .receipt-card { border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+    }
+</style>
+{% endblock %}

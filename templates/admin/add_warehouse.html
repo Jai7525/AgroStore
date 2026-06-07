@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Add Warehouse - AgroStore Admin{% endblock %}
+
+{% block content %}
+<div class="page">
+    <a href="{{ url_for('admin_panel') }}" class="back-link">
+        <i class="bi bi-arrow-left"></i> Back to Admin Dashboard
+    </a>
+
+    <div class="page-header">
+        <div class="page-header__main">
+            <h1 class="page-title">Add Warehouse</h1>
+            <p class="page-subtitle">Register a storage warehouse with capacity, pricing, and default sensor values.</p>
+        </div>
+    </div>
+
+    <section class="card">
+        <form method="POST" action="{{ url_for('add_warehouse') }}" class="card-body side-stack">
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="premium-label">Warehouse Name</label>
+                    <input type="text" name="name" class="premium-input" placeholder="Coimbatore Spice Cold Storage" required>
+                </div>
+                <div class="form-field">
+                    <label class="premium-label">Location</label>
+                    <input type="text" name="location" class="premium-input" placeholder="Erode, Tamil Nadu" required>
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-field">
+                    <label class="premium-label">Capacity (kg)</label>
+                    <input type="number" name="capacity_kg" class="premium-input" placeholder="100000" min="100" required>
+                    <p class="card-subtitle">Maximum storage capacity for this warehouse.</p>
+                </div>
+                <div class="form-field">
+                    <label class="premium-label">Rate (₹/kg/day)</label>
+                    <input type="number" name="price_per_kg" class="premium-input" placeholder="0.85" step="0.01" min="0.01" required>
+                    <p class="card-subtitle">Base booking price shown to farmers.</p>
+                </div>
+            </div>
+
+            <div class="card panel-subtle">
+                <div class="page-header">
+                    <div>
+                        <h2 class="card-title">Default Sensor Values</h2>
+                        <p class="card-subtitle">These can be changed later from the admin dashboard.</p>
+                    </div>
+                </div>
+                <div class="card-body form-grid">
+                    <div class="form-field">
+                        <label class="premium-label">Temperature (°C)</label>
+                        <input type="number" name="temperature" class="premium-input" placeholder="18.5" step="0.1" value="20">
+                    </div>
+                    <div class="form-field">
+                        <label class="premium-label">Humidity (%)</label>
+                        <input type="number" name="humidity" class="premium-input" placeholder="60" step="0.1" value="55">
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary is-full justify-center">
+                <i class="bi bi-building-add"></i> Add Warehouse
+            </button>
+        </form>
+    </section>
+</div>
+{% endblock %}

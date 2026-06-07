@@ -1,0 +1,11 @@
+flask
+flask-sqlalchemy
+werkzeug
+psycopg2-binary
+python-dotenv
+twilio
+pandas
+scikit-learn
+joblib
+requests
+gunicorn

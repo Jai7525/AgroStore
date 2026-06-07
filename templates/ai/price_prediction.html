@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}AI Price Forecast - AgroStore{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div class="page-header__main">
+            <h1 class="page-title">Price Forecast</h1>
+            <p class="page-subtitle">15-day model-based forecast using crop-wise price history and trained prediction logic.</p>
+        </div>
+        <div id="forecastLabel" class="badge status-success">
+            Model-based forecast
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <div class="form-field field-inline">
+            <label class="premium-label" for="cropSelect">Crop</label>
+            <select id="cropSelect" class="premium-input" onchange="loadChart()">
+                <option value="Rice">Rice</option>
+                <option value="Turmeric">Turmeric</option>
+                <option value="Tea">Tea</option>
+                <option value="Banana">Banana</option>
+                <option value="Cotton">Cotton</option>
+                <option value="Coconut">Coconut</option>
+                <option value="Groundnut">Groundnut</option>
+                <option value="Tomato">Tomato</option>
+                <option value="Onion">Onion</option>
+            </select>
+        </div>
+        <button class="btn btn-primary" onclick="loadChart()">
+            <i class="bi bi-arrow-repeat"></i> Refresh
+        </button>
+    </div>
+
+    <div class="chart-layout">
+        <section class="card">
+            <div class="page-header">
+                <div>
+                    <h2 class="card-title">Market Trend</h2>
+                    <p class="card-subtitle">Historical prices and model forecast.</p>
+                </div>
+                <div class="button-row">
+                    <span class="badge status-success">Historical</span>
+                    <span class="badge status-warning">Forecast</span>
+                </div>
+            </div>
+            <div class="card-body chart-box">
+                <canvas id="priceChart"></canvas>
+            </div>
+        </section>
+
+        <aside class="side-stack">
+            <section class="metric-card">
+                <span class="metric-icon"><i class="bi bi-currency-rupee"></i></span>
+                <div>
+                    <div class="metric-label">Current mandi price</div>
+                    <div id="curPrice" class="metric-value">-</div>
+                    <div class="card-subtitle">per quintal</div>
+                </div>
+            </section>
+            <section class="metric-card">
+                <span class="metric-icon"><i class="bi bi-activity"></i></span>
+                <div>
+                    <div class="metric-label">15-day change</div>
+                    <div id="changePct" class="metric-value">-</div>
+                    <div id="changeStatus" class="card-subtitle">Analyzing forecast...</div>
+                </div>
+            </section>
+            <section class="card">
+                <div class="page-header">
+                    <h2 class="card-title">Recommendation</h2>
+                </div>
+                <div class="card-body">
+                    <div id="recText" class="metric-value metric-value--recommendation">Calculating...</div>
+                    <p class="card-subtitle">This output supports storage planning and market timing decisions.</p>
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    let myChart = null;
+
+    async function loadChart() {
+        const crop = document.getElementById('cropSelect').value;
+        const res = await fetch('/api/price_data?crop=' + crop);
+        const d = await res.json();
+
+        document.getElementById('forecastLabel').textContent = (d.forecast_label || 'Model-based forecast').replace('demo ', '');
+        document.getElementById('curPrice').textContent = '₹' + d.current_price.toLocaleString('en-IN');
+        const sign = d.change_pct >= 0 ? '+' : '';
+        document.getElementById('changePct').textContent = sign + d.change_pct + '%';
+        document.getElementById('changePct').style.color = d.change_pct >= 0 ? 'var(--primary)' : 'var(--danger)';
+        document.getElementById('changeStatus').textContent = d.change_pct >= 0 ? 'Upward trend' : 'Downward trend';
+        document.getElementById('recText').textContent = d.recommendation;
+
+        const labels = [...d.hist_labels, ...d.fore_labels];
+        const histPad = new Array(d.hist_data.length).fill(null);
+
+        if (myChart) myChart.destroy();
+        const ctx = document.getElementById('priceChart').getContext('2d');
+
+        myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Historical Price',
+                        data: d.hist_data,
+                        borderColor: '#166534',
+                        backgroundColor: 'rgba(22, 101, 52, 0.08)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 0,
+                        pointHoverRadius: 5
+                    },
+                    {
+                        label: 'Model Forecast',
+                        data: [...histPad, ...d.fore_data],
+                        borderColor: '#d97706',
+                        backgroundColor: 'rgba(217, 119, 6, 0.08)',
+                        borderWidth: 2,
+                        borderDash: [6, 4],
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 0,
+                        pointHoverRadius: 5
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: '#ffffff',
+                        titleColor: '#0f172a',
+                        bodyColor: '#475569',
+                        borderColor: '#e2e8f0',
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: { ticks: { color: '#64748b' }, grid: { display: false } },
+                    y: { ticks: { color: '#64748b', callback: v => '₹' + v }, grid: { color: '#e2e8f0' } }
+                }
+            }
+        });
+    }
+
+    window.addEventListener('DOMContentLoaded', loadChart);
+</script>
+{% endblock %}

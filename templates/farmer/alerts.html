@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}SMS Alerts{% endblock %}
+{% block content %}
+<div class="page-wrapper">
+    <div class="section-header">
+        <h2><i class="bi bi-bell-fill" style="color:var(--gold)"></i> SMS Alert Log</h2>
+        <p>All notifications sent to your account</p>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:0.9rem">
+        {% for a in alerts %}
+        <div class="agro-card" style="display:flex; align-items:flex-start; gap:1rem; padding:1rem 1.2rem">
+            <div style="font-size:1.8rem; min-width:40px; text-align:center">
+                {% if a.alert_type == 'booking' %}📋
+                {% elif a.alert_type == 'price' %}📈
+                {% elif a.alert_type == 'expiry' %}⏰
+                {% elif a.alert_type == 'environment' %}🌡️
+                {% else %}📣{% endif %}
+            </div>
+            <div style="flex:1">
+                <div
+                    style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.3rem; flex-wrap:wrap; gap:0.4rem">
+                    <span class="badge-agro
+            {% if a.alert_type == 'booking' %}badge-green
+            {% elif a.alert_type == 'price' %}badge-gold
+            {% elif a.alert_type == 'environment' %}badge-red
+            {% else %}badge-grey{% endif %}">
+                        {{ a.alert_type|upper }}
+                    </span>
+                    <span style="font-size:0.8rem; color:#a89878">{{ a.sent_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+                </div>
+                <p style="margin:0; font-size:0.95rem">{{ a.message }}</p>
+                <p style="margin:0.3rem 0 0; font-size:0.78rem; color:var(--gold)">Crop: {{ a.crop_name }}</p>
+            </div>
+            <div
+                style="font-size:0.75rem; color:var(--green); display:flex; align-items:center; gap:0.3rem; white-space:nowrap">
+                <i class="bi bi-check2-circle"></i> Sent
+            </div>
+        </div>
+        {% else %}
+        <div style="text-align:center; padding:5rem; color:#a89878">
+            <div style="font-size:4rem; margin-bottom:1rem">🔕</div>
+            <h3>No alerts yet</h3>
+            <p>Alerts will appear here as you book warehouses and get price updates.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
