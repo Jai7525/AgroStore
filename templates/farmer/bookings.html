@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}My Bookings - AgroStore{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div class="page-header__main">
+            <h1 class="page-title">Bookings</h1>
+            <p class="page-subtitle">Track storage reservations, receipts, and cancellation status.</p>
+        </div>
+        <div class="page-actions">
+            <a href="{{ url_for('warehouses') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> New Booking
+            </a>
+        </div>
+    </div>
+
+    {% if bookings %}
+    <section class="card">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Warehouse</th>
+                        <th>Crop</th>
+                        <th>Quantity</th>
+                        <th>Duration</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th class="table-action">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bookings %}
+                    <tr>
+                        <td>
+                            <strong>{{ b.warehouse.name }}</strong>
+                            <div class="card-subtitle"><i class="bi bi-geo-alt"></i> {{ b.warehouse.location }}</div>
+                        </td>
+                        <td>{{ b.crop_name }}</td>
+                        <td>{{ b.quantity_kg|int }} kg</td>
+                        <td>{{ b.days }} days</td>
+                        <td><strong>₹{{ "{:,.2f}".format(b.total_cost) }}</strong></td>
+                        <td>
+                            <span class="badge {% if b.status == 'confirmed' %}status-success{% elif b.status == 'cancelled' %}status-danger{% else %}badge-muted{% endif %}">
+                                {{ b.status }}
+                            </span>
+                        </td>
+                        <td class="table-action">
+                            {% if b.status == 'confirmed' %}
+                            <div class="button-row justify-center">
+                                <a href="{{ url_for('booking_receipt', bid=b.id) }}" class="btn btn-secondary">
+                                    <i class="bi bi-receipt"></i> Receipt
+                                </a>
+                                <form method="POST" action="{{ url_for('cancel_booking', bid=b.id) }}" onsubmit="return confirm('Cancel this booking?')">
+                                    <button type="submit" class="btn btn-secondary nav-danger">
+                                        Cancel
+                                    </button>
+                                </form>
+                            </div>
+                            {% else %}
+                            <span class="card-subtitle">No action</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% else %}
+    <section class="card empty-state">
+        <i class="bi bi-journal-text"></i>
+        <h2 class="card-title">No bookings yet</h2>
+        <p>Start by choosing a warehouse with available capacity.</p>
+        <div class="mt-section">
+            <a href="{{ url_for('warehouses') }}" class="btn btn-primary">Explore Warehouses</a>
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

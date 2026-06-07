@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}AgroStore - Smart Agricultural Storage{% endblock %}
+{% block content %}
+<section class="landing-hero">
+    <div class="landing-hero__inner">
+        <div>
+            <h1 class="landing-title">Smart storage decisions for <span>farmers</span> and warehouse teams.</h1>
+            <p class="landing-subtitle">AgroStore combines warehouse booking, IoT monitoring, SMS alerts, and model-based price forecasting in one operations platform.</p>
+            <div class="landing-actions">
+                {% if user %}
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary">
+                    Open Dashboard <i class="bi bi-arrow-right"></i>
+                </a>
+                {% else %}
+                <a href="{{ url_for('register') }}" class="btn btn-primary">
+                    Create Account
+                </a>
+                <a href="{{ url_for('login') }}" class="btn btn-secondary">
+                    Login
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <aside class="landing-panel">
+            <div class="badge status-success">Operations ready</div>
+            <h2 class="card-title mt-section">Storage operations overview</h2>
+            <p class="card-subtitle">Role-based workflows, live warehouse data, and explainable AI/IoT modules for agricultural storage teams.</p>
+            <div class="landing-panel__grid">
+                <div class="landing-stat">
+                    <div class="metric-label">Forecast</div>
+                    <div class="metric-value">15 days</div>
+                </div>
+                <div class="landing-stat">
+                    <div class="metric-label">Roles</div>
+                    <div class="metric-value">3</div>
+                </div>
+                <div class="landing-stat">
+                    <div class="metric-label">Alerts</div>
+                    <div class="metric-value">SMS</div>
+                </div>
+                <div class="landing-stat">
+                    <div class="metric-label">Sensors</div>
+                    <div class="metric-value">Live</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</section>
+
+<section class="feature-section">
+    <div class="page-header feature-header">
+        <div>
+            <h2 class="page-title">Core Modules</h2>
+            <p class="page-subtitle">A focused workspace for farmers, warehouse admins, and storage operations.</p>
+        </div>
+    </div>
+
+    <div class="feature-grid">
+        <article class="feature-card">
+            <i class="bi bi-thermometer-half"></i>
+            <h3 class="card-title mt-section">IoT Monitoring</h3>
+            <p class="card-subtitle">Tracks temperature, humidity, device state, spoilage risk, and critical alert logs.</p>
+        </article>
+        <article class="feature-card">
+            <i class="bi bi-graph-up-arrow"></i>
+            <h3 class="card-title mt-section">Price Forecast</h3>
+            <p class="card-subtitle">Shows a model-based forecast with a sell/store recommendation.</p>
+        </article>
+        <article class="feature-card">
+            <i class="bi bi-building"></i>
+            <h3 class="card-title mt-section">Warehouse Booking</h3>
+            <p class="card-subtitle">Farmers can book capacity while admins manage assigned warehouse data.</p>
+        </article>
+    </div>
+</section>
+{% endblock %}

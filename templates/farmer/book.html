@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Book Storage - AgroStore{% endblock %}
+{% block content %}
+<div class="page">
+    <a href="{{ url_for('warehouses') }}" class="back-link">
+        <i class="bi bi-arrow-left"></i> Back to warehouses
+    </a>
+
+    <div class="page-header">
+        <div class="page-header__main">
+            <h1 class="page-title">Book Storage</h1>
+            <p class="page-subtitle">Reserve capacity after reviewing the current rate and storage conditions.</p>
+        </div>
+    </div>
+
+    <div class="split-layout">
+        <aside class="side-stack">
+            <section class="card">
+                <div class="page-header">
+                    <div>
+                        <h2 class="card-title">{{ warehouse.name }}</h2>
+                        <p class="card-subtitle"><i class="bi bi-geo-alt"></i> {{ warehouse.location }}</p>
+                    </div>
+                </div>
+                <div class="card-body side-stack">
+                    <div class="form-grid">
+                        <div class="mini-stat">
+                            <i class="bi bi-currency-rupee"></i>
+                            <div>
+                                <div class="mini-stat__label">Rate</div>
+                                <div class="mini-stat__value">₹{{ warehouse.price_per_kg }}/kg/day</div>
+                            </div>
+                        </div>
+                        <div class="mini-stat">
+                            <i class="bi bi-box-seam"></i>
+                            <div>
+                                <div class="mini-stat__label">Available</div>
+                                <div class="mini-stat__value">{{ warehouse.available_kg|int }} kg</div>
+                            </div>
+                        </div>
+                        <div class="mini-stat">
+                            <i class="bi bi-thermometer-half"></i>
+                            <div>
+                                <div class="mini-stat__label">Temperature</div>
+                                <div class="mini-stat__value">{{ "%.1f"|format(warehouse.temperature) }}°C</div>
+                            </div>
+                        </div>
+                        <div class="mini-stat">
+                            <i class="bi bi-droplet"></i>
+                            <div>
+                                <div class="mini-stat__label">Humidity</div>
+                                <div class="mini-stat__value">{{ "%.1f"|format(warehouse.humidity) }}%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </aside>
+
+        <section class="card">
+            <div class="page-header">
+                <div>
+                    <h2 class="card-title">Reservation Details</h2>
+                    <p class="card-subtitle">Capacity is rechecked during submission to avoid stale bookings.</p>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="bookForm" class="side-stack">
+                    <input type="hidden" name="observed_available_kg" value="{{ warehouse.available_kg }}">
+
+                    <div class="form-field">
+                        <label class="premium-label">Crop type</label>
+                        <select name="crop_name" class="premium-input" required>
+                            <option value="" disabled selected>Choose crop</option>
+                            <option>Rice</option>
+                            <option>Turmeric</option>
+                            <option>Banana</option>
+                            <option>Tea</option>
+                            <option>Cotton</option>
+                            <option>Coconut</option>
+                            <option>Groundnut</option>
+                            <option>Onion</option>
+                            <option>Tomato</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label class="premium-label">Quantity (kg)</label>
+                            <input type="number" id="quantity_kg" name="quantity_kg" class="premium-input" min="1" max="{{ warehouse.available_kg }}" placeholder="500" required oninput="calcCost()">
+                        </div>
+                        <div class="form-field">
+                            <label class="premium-label">Duration (days)</label>
+                            <input type="number" id="days" name="days" class="premium-input" min="1" max="365" placeholder="30" required oninput="calcCost()">
+                        </div>
+                    </div>
+
+                    <div id="costPreview" class="card card-body panel-subtle is-hidden">
+                        <div class="metric-label">Estimated cost</div>
+                        <div class="metric-value" id="costAmt">₹0</div>
+                        <div class="card-subtitle" id="costBreakdown"></div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary is-full justify-center">
+                        Confirm Booking <i class="bi bi-chevron-right"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const pricePerKg = {{ warehouse.price_per_kg }};
+    function calcCost() {
+        const qty = parseFloat(document.getElementById('quantity_kg').value) || 0;
+        const days = parseInt(document.getElementById('days').value) || 0;
+        const cost = (qty * pricePerKg * days).toFixed(2);
+        const preview = document.getElementById('costPreview');
+        if (qty > 0 && days > 0) {
+            preview.style.display = 'block';
+            document.getElementById('costAmt').textContent = '₹' + parseFloat(cost).toLocaleString('en-IN');
+            document.getElementById('costBreakdown').textContent = `${qty} kg x ₹${pricePerKg}/kg/day x ${days} days`;
+        } else {
+            preview.style.display = 'none';
+        }
+    }
+</script>
+{% endblock %}

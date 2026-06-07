@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Alert History{% endblock %}
+{% block content %}
+<div class="page-wrapper">
+    <div class="section-header">
+        <h2>SMS Alert History</h2>
+        <p>A log of all automated alerts and confirmations sent to your phone</p>
+    </div>
+
+    {% if logs %}
+    <div style="max-width:800px; margin:0 auto">
+        {% for log in logs %}
+        <div class="agro-card" style="margin-bottom:1.2rem; padding:1.2rem">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem">
+                <span
+                    style="font-size:0.75rem; color:#a89878; font-weight:600; text-transform:uppercase; letter-spacing:0.05em">
+                    <i class="bi bi-calendar-event"></i> {{ log.created_at.strftime('%d %b %Y, %I:%M %p') }}
+                </span>
+                <span class="badge-agro" style="background:rgba(58,125,68,0.12); color:var(--green)">
+                    <i class="bi bi-check-circle-fill"></i> Delivered
+                </span>
+            </div>
+            <p style="color:var(--cream); font-size:0.95rem; line-height:1.5; margin:0">
+                {{ log.message }}
+            </p>
+            <div style="margin-top:0.8rem; font-size:0.82rem; color:#666">
+                Sent to: <span style="color:#888">{{ log.to_phone }}</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align:center; padding:4rem; color:#a89878">
+        <div style="font-size:3rem; margin-bottom:1rem">📭</div>
+        <h3>No alerts yet</h3>
+        <p>Your communication history will appear here once you make a booking or sensor alerts are triggered.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

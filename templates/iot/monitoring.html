@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}IoT Monitoring - AgroStore{% endblock %}
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div class="page-header__main">
+            <h1 class="page-title">IoT Monitoring</h1>
+            <p class="page-subtitle">Live temperature, humidity, spoilage risk, and device state for warehouse sensors.</p>
+        </div>
+        <div class="page-actions">
+            <span class="badge status-success"><i class="bi bi-cpu"></i> Sensors online</span>
+            <span class="badge status-success">Live</span>
+        </div>
+    </div>
+
+    <div id="iotGrid" class="iot-grid">
+        <div class="card empty-state grid-span-all">
+            <span class="loading-spinner"></span>
+            <p>Synchronizing sensor data...</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .loading-spinner {
+        width: 34px;
+        height: 34px;
+        border: 3px solid #dcfce7;
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        display: inline-block;
+    }
+
+    .sensor-gauge {
+        position: relative;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .sensor-gauge__value {
+        position: absolute;
+        bottom: 0;
+        color: var(--text-main);
+        font-size: 20px;
+        font-weight: 800;
+    }
+
+    .device-toggle {
+        flex: 1;
+        justify-content: center;
+        font-size: 13px;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function buildGauge(value, max, color, label) {
+        const pct = Math.min(100, value / max * 100);
+        const radius = 60;
+        const circumference = 2 * Math.PI * radius;
+        const offset = circumference - (pct / 200) * circumference;
+
+        return `
+            <div class="sensor-gauge">
+                <svg width="140" height="80" viewBox="0 0 140 80">
+                    <circle cx="70" cy="70" r="60" fill="none" stroke="#e2e8f0" stroke-width="12" stroke-dasharray="${circumference / 2} ${circumference / 2}" transform="rotate(-180 70 70)" stroke-linecap="round"></circle>
+                    <circle cx="70" cy="70" r="60" fill="none" stroke="${color}" stroke-width="12" stroke-dasharray="${circumference / 2} ${circumference / 2}" stroke-dashoffset="${offset}" transform="rotate(-180 70 70)" stroke-linecap="round"></circle>
+                </svg>
+                <div class="sensor-gauge__value">${value.toFixed(1)}${label}</div>
+            </div>
+        `;
+    }
+
+    async function fetchIoT() {
+        try {
+            const res = await fetch('/api/iot_data');
+            const data = await res.json();
+            const grid = document.getElementById('iotGrid');
+            grid.innerHTML = '';
+
+            if (!data.length) {
+                grid.innerHTML = '<div class="card empty-state grid-span-all"><i class="bi bi-cpu"></i><p>No sensor data available.</p></div>';
+                return;
+            }
+
+            data.forEach(w => {
+                const risk = w.spoilage_risk;
+                const riskClass = risk > 70 ? 'status-danger' : risk > 40 ? 'status-warning' : 'status-success';
+                const riskColor = risk > 70 ? '#dc2626' : risk > 40 ? '#d97706' : '#166534';
+
+                const card = document.createElement('article');
+                card.className = 'card card-body side-stack';
+                card.innerHTML = `
+                    <div class="page-header">
+                        <div>
+                            <h2 class="card-title">${w.name}</h2>
+                            <p class="card-subtitle"><i class="bi bi-geo-alt"></i> ${w.location}</p>
+                        </div>
+                        <span class="badge ${riskClass}">Risk ${risk}%</span>
+                    </div>
+
+                    <div class="form-grid text-center">
+                        <div>
+                            ${buildGauge(w.temperature, 40, '#166534', '°C')}
+                            <div class="metric-label">Temperature</div>
+                        </div>
+                        <div>
+                            ${buildGauge(w.humidity, 100, '#0f766e', '%')}
+                            <div class="metric-label">Humidity</div>
+                        </div>
+                    </div>
+
+                    <div class="button-row">
+                        <button onclick="toggleDevice(${w.id}, 'cooling')" class="btn btn-primary ${w.cooling ? '' : 'btn-secondary'} device-toggle">
+                            <i class="bi bi-snow2"></i> Cooling ${w.cooling ? 'On' : 'Off'}
+                        </button>
+                        <button onclick="toggleDevice(${w.id}, 'ventilation')" class="btn btn-primary ${w.ventilation ? '' : 'btn-secondary'} device-toggle">
+                            <i class="bi bi-wind"></i> Vent ${w.ventilation ? 'On' : 'Off'}
+                        </button>
+                    </div>
+
+                    ${risk > 80 ? `
+                        <div class="mini-stat risk-critical">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <div>
+                                <div class="mini-stat__value">Critical condition</div>
+                                <div class="mini-stat__label">SMS alert logged for review</div>
+                            </div>
+                        </div>
+                    ` : ''}
+                `;
+                grid.appendChild(card);
+            });
+        } catch (e) {
+            console.error('IoT fetch failed:', e);
+            document.getElementById('iotGrid').innerHTML = '<div class="card empty-state grid-span-all"><i class="bi bi-exclamation-triangle"></i><p>Unable to load sensor data.</p></div>';
+        }
+    }
+
+    async function toggleDevice(wid, device) {
+        try {
+            await fetch('/api/iot/toggle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ warehouse_id: wid, device: device })
+            });
+            fetchIoT();
+        } catch (e) {
+            console.error('Toggle failed:', e);
+        }
+    }
+
+    fetchIoT();
+    setInterval(fetchIoT, 5000);
+</script>
+{% endblock %}

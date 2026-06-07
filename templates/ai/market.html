@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Market Compare - AgroStore{% endblock %}
+
+{% block content %}
+<div class="page">
+    <div class="page-header">
+        <div class="page-header__main">
+            <h1 class="page-title">Market Compare</h1>
+            <p class="page-subtitle">Compare current commodity prices against baseline averages for storage and selling decisions.</p>
+        </div>
+        <div class="page-actions">
+            <button class="btn btn-primary" onclick="loadMarketData(true)">
+                <i class="bi bi-arrow-repeat"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <div class="chart-layout">
+        <section class="card">
+            <div class="page-header">
+                <div>
+                    <h2 class="card-title">Price Distribution</h2>
+                    <p class="card-subtitle">Current mandi price by crop, shown per kg.</p>
+                </div>
+                <span id="marketStatus" class="badge status-success">Loading</span>
+            </div>
+            <div class="card-body chart-box market-chart-box">
+                <canvas id="marketBarChart"></canvas>
+            </div>
+        </section>
+
+        <aside class="side-stack">
+            <section class="card">
+                <div class="page-header">
+                    <div>
+                        <h2 class="card-title">Best Opportunity</h2>
+                        <p class="card-subtitle">Crop with the strongest positive gap from its average.</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="metric-label">Crop</div>
+                    <div id="bestCrop" class="metric-value metric-value--recommendation">-</div>
+                    <p id="bestCropText" class="card-subtitle mt-sm">Market data is loading.</p>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="page-header">
+                    <h2 class="card-title">Market Cards</h2>
+                </div>
+                <div id="marketGrid" class="card-body side-stack">
+                    <div class="mini-stat">
+                        <i class="bi bi-hourglass-split"></i>
+                        <div>
+                            <div class="mini-stat__value">Loading prices</div>
+                            <div class="mini-stat__label">Please wait</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    let marketChart = null;
+
+    function setMarketStatus(text, className) {
+        const status = document.getElementById('marketStatus');
+        status.textContent = text;
+        status.className = 'badge ' + className;
+    }
+
+    function renderMarketCards(items) {
+        const grid = document.getElementById('marketGrid');
+        grid.innerHTML = '';
+
+        items.forEach(item => {
+            const isAbove = item.status === 'Above';
+            const card = document.createElement('div');
+            card.className = 'mini-stat';
+            card.innerHTML = `
+                <i class="bi ${isAbove ? 'bi-graph-up-arrow' : 'bi-graph-down-arrow'}"></i>
+                <div>
+                    <div class="mini-stat__label">${item.crop}</div>
+                    <div class="mini-stat__value">Rs ${Number(item.current).toFixed(2)} / kg</div>
+                    <div class="card-subtitle">${item.status} average of Rs ${Number(item.average).toFixed(2)}</div>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function renderMarketChart(items) {
+        const labels = items.map(item => item.crop);
+        const currentPrices = items.map(item => item.current);
+        const averages = items.map(item => item.average);
+
+        if (marketChart) {
+            marketChart.destroy();
+        }
+
+        const ctx = document.getElementById('marketBarChart').getContext('2d');
+        marketChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [
+                    {
+                        label: 'Current',
+                        data: currentPrices,
+                        backgroundColor: '#166534',
+                        borderRadius: 6,
+                        borderSkipped: false
+                    },
+                    {
+                        label: 'Average',
+                        data: averages,
+                        backgroundColor: '#d97706',
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }
+                ]
+            },
+            options: {
+                indexAxis: window.innerWidth < 700 ? 'x' : 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#475569', font: { weight: '600' } }
+                    },
+                    tooltip: {
+                        backgroundColor: '#ffffff',
+                        titleColor: '#0f172a',
+                        bodyColor: '#475569',
+                        borderColor: '#e2e8f0',
+                        borderWidth: 1
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: '#e2e8f0' },
+                        ticks: { color: '#64748b', callback: value => window.innerWidth < 700 ? labels[value] || value : 'Rs ' + value }
+                    },
+                    y: {
+                        grid: { display: window.innerWidth < 700 },
+                        ticks: { color: '#64748b' }
+                    }
+                }
+            }
+        });
+    }
+
+    async function loadMarketData(showRefreshState = false) {
+        try {
+            if (showRefreshState) setMarketStatus('Refreshing', 'status-warning');
+
+            const res = await fetch('/api/market_data');
+            if (!res.ok) throw new Error('Market API failed');
+
+            const data = await res.json();
+            const items = data.market || [];
+            if (!items.length) throw new Error('No market data returned');
+
+            renderMarketChart(items);
+            renderMarketCards(items);
+
+            const rec = data.recommendation || items[0];
+            document.getElementById('bestCrop').textContent = rec.crop;
+            document.getElementById('bestCropText').textContent =
+                `${rec.crop} is currently Rs ${Number(rec.current).toFixed(2)} / kg against an average of Rs ${Number(rec.average).toFixed(2)}.`;
+
+            setMarketStatus('Live', 'status-success');
+        } catch (error) {
+            console.error(error);
+            setMarketStatus('Unavailable', 'status-danger');
+            document.getElementById('bestCrop').textContent = 'No data';
+            document.getElementById('bestCropText').textContent = 'Market comparison could not be loaded. Please try again.';
+            document.getElementById('marketGrid').innerHTML = `
+                <div class="mini-stat risk-critical">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <div>
+                        <div class="mini-stat__value">Unable to load</div>
+                        <div class="mini-stat__label">Check login or network status</div>
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => loadMarketData());
+    window.addEventListener('resize', () => {
+        if (marketChart) loadMarketData();
+    });
+</script>
+{% endblock %}
