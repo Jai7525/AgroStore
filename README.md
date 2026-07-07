@@ -278,3 +278,11 @@ SMS_ALERT_COOLDOWN_MINUTES=30
 ## Project Summary
 
 AgroStore is a complete smart storage management project built with Flask, Supabase, IoT-style monitoring, SMS logging, and machine learning price forecasting. It is suitable for a placement project because it demonstrates backend development, database design, role-based access control, API development, frontend templates, deployment preparation, and practical AI integration.
+
+
+## Contributors
+
+- Jai7525
+- Viknesh K
+- Jagan
+- Dino
